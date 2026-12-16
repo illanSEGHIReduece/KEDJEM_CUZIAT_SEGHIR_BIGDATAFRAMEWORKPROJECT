@@ -43,8 +43,11 @@ fi
 helm dependency update k8s/trino
 helm upgrade --install trino k8s/trino --wait --timeout 10m
 
+# Restart to load the refreshed S3 credentials. Scale to 0 then 1, not `rollout restart`: the quota leaves no room
+# for the extra pod of a rolling update.
+kubectl scale deployment polaris trino-coordinator --replicas=0
+kubectl scale deployment polaris trino-coordinator --replicas=1
 for deployment in polaris trino-coordinator; do
-  kubectl rollout restart deployment "$deployment"
   kubectl rollout status deployment "$deployment" --timeout 5m
 done
 kubectl get pods
